@@ -109,11 +109,17 @@ def write_matrix(path: Path, node_ids: tuple[str, ...], graph: dict[str, set[str
             )
 
 
-def write_mermaid(path: Path) -> None:
+def write_mermaid(
+    path: Path,
+    removed: str | None = None,
+) -> None:
     lines = ["graph LR"]
     for node, name in NODES.items():
-        lines.append(f'    {node}["{name}"]')
+        if node != removed:
+            lines.append(f'    {node}["{name}"]')
     for left, right, _ in EDGES:
+        if left == removed or right == removed:
+            continue
         label = MERMAID_LABELS[(left, right)]
         lines.append(f"    {left} ---|{label}| {right}")
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -134,12 +140,14 @@ def main() -> None:
     matrix_path = OUTPUT_DIR / "lab4-matrix.csv"
     reduced_path = OUTPUT_DIR / f"lab4-matrix-without-{args.remove}.csv"
     diagram_path = OUTPUT_DIR / "lab4-graph.mmd"
+    reduced_diagram_path = OUTPUT_DIR / f"lab4-graph-without-{args.remove}.mmd"
 
     write_matrix(matrix_path, node_ids, graph)
     reduced_nodes = tuple(node for node in node_ids if node != args.remove)
     reduced_graph = build_adjacency(reduced_nodes)
     write_matrix(reduced_path, reduced_nodes, reduced_graph)
     write_mermaid(diagram_path)
+    write_mermaid(reduced_diagram_path, removed=args.remove)
 
     baseline_components = connected_components(node_ids, graph)
     distances = shortest_distances("USER", graph)
